@@ -3,19 +3,26 @@
 
   <xacro:property name="M_PI" value="3.1415926"/>
   <xacro:property name="laser_min_range" value="0.1"/>
-  <xacro:property name="laser_max_range" value="100.0"/>
-  <xacro:property name="samples" value="24000"/>
+  <xacro:property name="laser_max_range" value="70.0"/>
+  <!-- 200,000 points/s at 10 Hz. Noise: measured on the Hunter's own MID-360s
+       (see the livox_mid360_gz README); Livox specifies at most 2 cm at 10 m
+       and 0.15 deg. -->
+  <xacro:property name="samples" value="20000"/>
   <xacro:property name="resolution" value="0.002"/>
-  <xacro:property name="noise_mean" value="0.0"/>
-  <xacro:property name="noise_stddev" value="0.01"/>
+  <xacro:property name="noise_stddev" value="0.0045"/>
+  <xacro:property name="noise_per_meter" value="0.0006"/>
+  <xacro:property name="noise_angular" value="0.0008"/>
 
   <!-- Raw GPU-lidar grid the Livox scan pattern is sampled from (simulation
        only). Rendering cost grows with the grid, so a robot description can
-       lower it by declaring these properties before including this file;
-       Gazebo with software rendering cannot keep two 1024 x 256 grids at
-       10 Hz. -->
+       change it by declaring these properties before including this file.
+       With software rendering, two 1024 x 256 grids at 10 Hz were the most a
+       14-core Apple M4 Pro could keep in real time. -->
   <xacro:property name="mid360_sim_horizontal_samples" default="512"/>
   <xacro:property name="mid360_sim_vertical_samples" default="128"/>
+  <!-- Publish every Nth of the 20000 scan-pattern points per frame (1 = the
+       full rate of the real sensor). Can be declared the same way. -->
+  <xacro:property name="mid360_sim_downsample" default="5"/>
   <xacro:property name="mid360_sim_min_elevation" value="${-7.22 / 180 * M_PI}"/>
   <xacro:property name="mid360_sim_max_elevation" value="${55.22 / 180 * M_PI}"/>
 
@@ -110,13 +117,17 @@
           <diagnostics_topic>${diagnostics_topic}</diagnostics_topic>
           <frame_id>${frame_id}</frame_id>
           <frame_rate>10</frame_rate>
+          <!-- Points spread over the scan with the robot's motion, like the real
+               sensor. jabas_lio must deskew (hunter_001-sim/lio.yaml). -->
+          <sweep>true</sweep>
           <samples>${samples}</samples>
-          <downsample>5</downsample>
+          <downsample>${mid360_sim_downsample}</downsample>
           <scan_pattern_file>package://livox_mid360_gz/scan_mode/mid360.csv</scan_pattern_file>
           <min_range>${laser_min_range}</min_range>
           <max_range>${laser_max_range}</max_range>
           <range_noise_stddev>${noise_stddev}</range_noise_stddev>
-          <angular_noise_stddev>0.0</angular_noise_stddev>
+          <range_noise_per_meter>${noise_per_meter}</range_noise_per_meter>
+          <angular_noise_stddev>${noise_angular}</angular_noise_stddev>
           <input_horizontal_samples>${mid360_sim_horizontal_samples}</input_horizontal_samples>
           <input_vertical_samples>${mid360_sim_vertical_samples}</input_vertical_samples>
           <input_min_elevation>${mid360_sim_min_elevation}</input_min_elevation>
